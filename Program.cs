@@ -1,0 +1,138 @@
+﻿using System.Text;
+using System.Text.RegularExpressions;
+using Google.Apis.Auth.OAuth2;
+using Google.Apis.Gmail.v1;
+using Google.Apis.Gmail.v1.Data;
+using Google.Apis.Services;
+using Google.Apis.Util.Store;
+
+const string ApplicationName = "CloudUnderstanding";
+const string TestAddress = "hunter.tipton9141@gmail.com";
+
+
+string[] scopes =
+{
+    GmailService.Scope.GmailModify
+};
+
+using var stream = new FileStream(
+    "credentials.json",
+    FileMode.Open,
+    FileAccess.Read);
+
+var credential = await GoogleWebAuthorizationBroker.AuthorizeAsync(
+    GoogleClientSecrets.FromStream(stream).Secrets,
+    scopes,
+    "user",
+    CancellationToken.None,
+    new FileDataStore("token.json", true));
+
+var gmailService = new GmailService(
+    new BaseClientService.Initializer
+    {
+        HttpClientInitializer = credential,
+        ApplicationName = ApplicationName
+    });
+
+Console.WriteLine("Connected to Gmail.");
+Console.WriteLine("====================================================");
+Console.WriteLine();
+
+// Main Logic
+
+var request = gmailService.Users.Messages.List("me");
+request.Q = "is:unread";
+
+var response = await request.ExecuteAsync();
+
+await ReadMessagesAndRespond(response);
+
+// Reads messages from a given request response and calls the autorespond method if neccessary.
+async Task ReadMessagesAndRespond(ListMessagesResponse? response)
+{
+    Console.WriteLine($"Messages Found: {response?.Messages?.Count ?? 0}");
+    Console.WriteLine();
+
+    if (response?.Messages != null)
+    {
+        foreach (var message in response.Messages)
+        {
+            var fullMessage = await gmailService.Users.Messages.Get("me", message.Id).ExecuteAsync();
+
+            string subject = "(No Subject)";
+            string from = "(Unknown Sender)";
+
+            foreach (var header in fullMessage.Payload.Headers)
+            {
+                if (header.Name == "Subject")
+                    subject = header.Value;
+
+                if (header.Name == "From")
+                    from = header.Value;
+            }
+
+            string senderEmail = from;
+            var match = Regex.Match(from, @"<(.+?)>");
+
+            if (match.Success)
+            {
+                senderEmail = match.Groups[1].Value;
+            }
+
+            //Console.WriteLine($"Sender: {senderEmail}");
+            
+            if(senderEmail.Equals(
+                TestAddress,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                Console.WriteLine("Email from Test Address");
+                Console.WriteLine();
+
+                await AutoRespond(message, senderEmail);
+            }
+        }
+    }
+}
+
+// Send a test email
+static Message CreateEmailMessage(string to, string subject, string body)
+{
+    var messageText =
+        $"To: {to}\r\n" +
+        $"Subject: {subject}\r\n" +
+        "Content-Type: text/plain; charset=utf-8\r\n" +
+        "\r\n" +
+        body;
+
+    var bytes = Encoding.UTF8.GetBytes(messageText);
+
+    return new Message
+    {
+        Raw = Convert.ToBase64String(bytes)
+            .Replace('+', '-')
+            .Replace('/', '_')
+            .Replace("=", "")
+    };
+}
+
+// Auto respond when correct email is found.
+async Task AutoRespond(Message message, string senderEmail)
+{
+    var reply = CreateEmailMessage(
+        senderEmail,
+        "Auto Response Test Email",
+        "This is an automated response test email.");
+    await gmailService.Users.Messages.Send(reply, "me").ExecuteAsync();
+    Console.WriteLine($"Response sent to {senderEmail}");
+
+    var modifyRequest = new ModifyMessageRequest
+    {
+        RemoveLabelIds = new List<string>
+        {
+            "UNREAD"
+        }
+    };
+
+    
+    await gmailService.Users.Messages.Modify(modifyRequest, "me",message.Id).ExecuteAsync();
+}
