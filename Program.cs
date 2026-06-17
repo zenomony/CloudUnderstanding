@@ -9,7 +9,7 @@ using Google.Apis.Util.Store;
 using Serilog;
 
 const string ApplicationName = "CloudUnderstanding";
-const string TestAddress = "hunter.tipton9141@gmail.com";
+const string TestAddress = "tiptonhw@gmail.com";
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -99,7 +99,6 @@ async Task ReadMessagesAndRespond(ListMessagesResponse? response)
                 StringComparison.OrdinalIgnoreCase))
             {
                 Log.Information("Email Recieved from sender: {sender}.", senderEmail);
-                //string candidateId = GenerateCandidateId();
 
                 await AutoRespond(message, senderEmail);
             }
@@ -132,35 +131,38 @@ static Message CreateEmailMessage(string to, string subject, string body)
 async Task AutoRespond(Message message, string senderEmail)
 {
     // Generate a new candidate identifier via the Candidate Service.
-    string id = GenerateID();
+    string candidateID = GenerateID(senderEmail);
 
-    // // Create the email and send it.
-    // var reply = CreateEmailMessage(
-    //     senderEmail,
-    //     "Auto Response Test Email",
-    //     "This is an automated response test email.");
+    // The text of the email we will be responding to.
+    string responseText = "Thank you for emailing the inbox.\n\n" +
+        "Your candidate ID is : " + candidateID + "\n\n";
 
-    // await gmailService.Users.Messages.Send(reply, "me").ExecuteAsync();
-    // Log.Information("Response sent to: {respondee}", senderEmail);
+    // Create the email and send it.
+    var reply = CreateEmailMessage(
+        senderEmail,
+        "Auto Response Test Email",
+        responseText);
 
-    // // Mark the email we responded to as read.
-    // var modifyRequest = new ModifyMessageRequest
-    // {
-    //     RemoveLabelIds = new List<string>
-    //     {
-    //         "UNREAD"
-    //     }
-    // };
+    await gmailService.Users.Messages.Send(reply, "me").ExecuteAsync();
+    Log.Information("Response sent to: {respondee}", senderEmail);
 
-    // await gmailService.Users.Messages.Modify(modifyRequest, "me",message.Id).ExecuteAsync();
-    // Log.Information("Email marked as Read.");
+    // Mark the email we responded to as read.
+    var modifyRequest = new ModifyMessageRequest
+    {
+        RemoveLabelIds = new List<string>
+        {
+            "UNREAD"
+        }
+    };
+
+    await gmailService.Users.Messages.Modify(modifyRequest, "me",message.Id).ExecuteAsync();
+    Log.Information("Email marked as Read.");
 }
 
 // Generate a new candidate Id
-static String GenerateID()
+static String GenerateID(string sender)
 {
     var candidateService = new CandidateService();
-    string candidateId = candidateService.GenerateCandidateId();
-    Log.Information("Generated Candidate ID {canId}", candidateId);
+    string candidateId = candidateService.GetOrCreateCandidateId(sender);
     return candidateId;
 }
