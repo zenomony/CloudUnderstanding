@@ -5,10 +5,19 @@ using Google.Apis.Gmail.v1;
 using Google.Apis.Gmail.v1.Data;
 using Google.Apis.Services;
 using Google.Apis.Util.Store;
+using Serilog;
 
 const string ApplicationName = "CloudUnderstanding";
 const string TestAddress = "hunter.tipton9141@gmail.com";
 
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .WriteTo.File(
+        "logs/log-.txt",
+        rollingInterval: RollingInterval.Day)
+    .CreateLogger();
+
+Log.Information("Applcation Started.");
 
 string[] scopes =
 {
@@ -33,8 +42,9 @@ var gmailService = new GmailService(
         HttpClientInitializer = credential,
         ApplicationName = ApplicationName
     });
+Log.Information("Connected to gmail.");
 
-Console.WriteLine("Connected to Gmail.");
+// Console.WriteLine("Connected to Gmail.");
 Console.WriteLine("====================================================");
 Console.WriteLine();
 
@@ -50,7 +60,9 @@ await ReadMessagesAndRespond(response);
 // Reads messages from a given request response and calls the autorespond method if neccessary.
 async Task ReadMessagesAndRespond(ListMessagesResponse? response)
 {
-    Console.WriteLine($"Messages Found: {response?.Messages?.Count ?? 0}");
+    int foundMessages = response?.Messages?.Count ?? 0;
+    //Console.WriteLine($"Messages Found: {response?.Messages?.Count ?? 0}");
+    Log.Information("Unread Messages Found: {numMessages}", foundMessages);
     Console.WriteLine();
 
     if (response?.Messages != null)
@@ -85,8 +97,8 @@ async Task ReadMessagesAndRespond(ListMessagesResponse? response)
                 TestAddress,
                 StringComparison.OrdinalIgnoreCase))
             {
-                Console.WriteLine("Email from Test Address");
-                Console.WriteLine();
+                Log.Information("Email Recieved from sender: {sender}.", senderEmail);
+                //string candidateId = GenerateCandidateId();
 
                 await AutoRespond(message, senderEmail);
             }
@@ -123,7 +135,8 @@ async Task AutoRespond(Message message, string senderEmail)
         "Auto Response Test Email",
         "This is an automated response test email.");
     await gmailService.Users.Messages.Send(reply, "me").ExecuteAsync();
-    Console.WriteLine($"Response sent to {senderEmail}");
+    //Console.WriteLine($"Response sent to {senderEmail}");
+    Log.Information("Response sent to: {respondee}", senderEmail);
 
     var modifyRequest = new ModifyMessageRequest
     {
@@ -135,4 +148,5 @@ async Task AutoRespond(Message message, string senderEmail)
 
     
     await gmailService.Users.Messages.Modify(modifyRequest, "me",message.Id).ExecuteAsync();
+    Log.Information("Email marked as Read.");
 }
