@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CloudUnderstanding")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+af326c2cc12f053fd7a95c6b015d6462ecd7f9ba")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+920a9f0a153b0d75e911bf027159dc612e575deb")]
 [assembly: System.Reflection.AssemblyProductAttribute("CloudUnderstanding")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CloudUnderstanding")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

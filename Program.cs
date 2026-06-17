@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using System.Text.RegularExpressions;
+using CloudUnderstanding.Services;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Gmail.v1;
 using Google.Apis.Gmail.v1.Data;
@@ -130,23 +131,36 @@ static Message CreateEmailMessage(string to, string subject, string body)
 // Auto respond when correct email is found.
 async Task AutoRespond(Message message, string senderEmail)
 {
-    var reply = CreateEmailMessage(
-        senderEmail,
-        "Auto Response Test Email",
-        "This is an automated response test email.");
-    await gmailService.Users.Messages.Send(reply, "me").ExecuteAsync();
-    //Console.WriteLine($"Response sent to {senderEmail}");
-    Log.Information("Response sent to: {respondee}", senderEmail);
+    // Generate a new candidate identifier via the Candidate Service.
+    string id = GenerateID();
 
-    var modifyRequest = new ModifyMessageRequest
-    {
-        RemoveLabelIds = new List<string>
-        {
-            "UNREAD"
-        }
-    };
+    // // Create the email and send it.
+    // var reply = CreateEmailMessage(
+    //     senderEmail,
+    //     "Auto Response Test Email",
+    //     "This is an automated response test email.");
 
-    
-    await gmailService.Users.Messages.Modify(modifyRequest, "me",message.Id).ExecuteAsync();
-    Log.Information("Email marked as Read.");
+    // await gmailService.Users.Messages.Send(reply, "me").ExecuteAsync();
+    // Log.Information("Response sent to: {respondee}", senderEmail);
+
+    // // Mark the email we responded to as read.
+    // var modifyRequest = new ModifyMessageRequest
+    // {
+    //     RemoveLabelIds = new List<string>
+    //     {
+    //         "UNREAD"
+    //     }
+    // };
+
+    // await gmailService.Users.Messages.Modify(modifyRequest, "me",message.Id).ExecuteAsync();
+    // Log.Information("Email marked as Read.");
+}
+
+// Generate a new candidate Id
+static String GenerateID()
+{
+    var candidateService = new CandidateService();
+    string candidateId = candidateService.GenerateCandidateId();
+    Log.Information("Generated Candidate ID {canId}", candidateId);
+    return candidateId;
 }
