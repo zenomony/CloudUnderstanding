@@ -46,3 +46,6 @@ C:\Users\Hunter\Documents\GitHub\CloudUnderstanding\CloudUnderstanding\obj\Debug
 C:\Users\Hunter\Documents\GitHub\CloudUnderstanding\CloudUnderstanding\obj\Debug\net10.0\CloudUnderstanding.pdb
 C:\Users\Hunter\Documents\GitHub\CloudUnderstanding\CloudUnderstanding\obj\Debug\net10.0\CloudUnderstanding.genruntimeconfig.cache
 C:\Users\Hunter\Documents\GitHub\CloudUnderstanding\CloudUnderstanding\obj\Debug\net10.0\ref\CloudUnderstanding.dll
+C:\Users\Hunter\Documents\GitHub\CloudUnderstanding\bin\Debug\net10.0\Serilog.dll
+C:\Users\Hunter\Documents\GitHub\CloudUnderstanding\bin\Debug\net10.0\Serilog.Sinks.Console.dll
+C:\Users\Hunter\Documents\GitHub\CloudUnderstanding\bin\Debug\net10.0\Serilog.Sinks.File.dll
